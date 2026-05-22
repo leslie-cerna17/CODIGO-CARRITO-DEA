@@ -1,0 +1,96 @@
+#include "BluetoothSerial.h"
+BluetoothSerial SerialBT;
+
+char dato;
+int velocidad = 200;  // valor inicial
+
+// Pines L293D
+int IN1 = 25;   //motor izquierdo  
+int IN2 = 26;   //motor izquierdo 
+int IN3 = 27;   //motor derecho 
+int IN4 = 14;   //motor derecho 
+
+int ENA = 33;  // PWM izquierda
+int ENB = 32;  // PWM derecha
+
+void setup() {
+  Serial.begin(115200);
+  SerialBT.begin("depredador");
+
+  pinMode(IN1, OUTPUT); 
+  pinMode(IN2, OUTPUT); //
+  pinMode(IN3, OUTPUT);
+  pinMode(IN4, OUTPUT);
+  ledcAttach(ENA, 10000, 8); //es propio del esp32 para controlar PWM 
+  ledcAttach(ENB, 10000, 8); //ENA= pin , 10k es la frecuencia para ver lo rapido q enciende y asi, 8 son los bits del 0-255
+
+  detener();  //funcio para que el carro este apagado bueno inicie apagado xD
+
+  Serial.println("ready :)");
+}
+
+void loop() {
+  if (SerialBT.available()) //espera la señal bluetooth cuando se ejecuta algo entra el if
+  {
+    dato = SerialBT.read();  //aqui lee la letra que se dijito en la appInventor
+    Serial.println(dato);    //lo muestra en el monitor serial
+
+    if (dato == 'A') adelante();   //A de adelante 
+    if (dato == 'B') atras();      //B de  atras  (abajo)
+    if (dato == 'I') izquierda();  // I de izquierda 
+    if (dato == 'D') derecha();    //D de derecha 
+    if (dato == 'P') detener();    //P de paro ;-;
+    //velocidades 
+    if (dato == 'W') velocidad = 64;   // W de 25% 
+    if (dato == 'X') velocidad = 128;  // X de 50%
+    if (dato == 'Y') velocidad = 192;  // Y de 75%
+    if (dato == 'Z') velocidad = 255;  // Z de 100%
+  }
+}
+
+void adelante() {
+  digitalWrite(IN1, HIGH); //controla 2 motores del lado izquierdo estan puentiados del pin 2 y del otro pin del L293D sentido horario 
+  digitalWrite(IN2, LOW);  //sentido antihorario estara apagao los pines 7 
+  digitalWrite(IN3, HIGH); //para el derecho pines 14
+  digitalWrite(IN4, LOW);  //antihorario pines 10
+  aplicarVelocidad();  //aplica la velocidad segun donde este presionado si en w, x, y , z
+}
+
+void atras() {
+  digitalWrite(IN1, LOW); //pines 2 apagados 
+  digitalWrite(IN2, HIGH); //pines 7 encendido giran en reversa 
+  digitalWrite(IN3, LOW);  //14 apagados 
+  digitalWrite(IN4, HIGH); //pines 10 encendidos 
+  aplicarVelocidad();
+}
+
+void izquierda() {
+  digitalWrite(IN1, LOW); //
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);  
+  digitalWrite(IN4, HIGH); //giran los motores de la derecha pines 14 para hacer el giro 
+  aplicarVelocidad();
+}
+
+void derecha() {
+  digitalWrite(IN1, HIGH); //gira los motores de la izquierda los pines 2 para hacer el giro a la derecha
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+  aplicarVelocidad();
+}
+
+void detener() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW);
+  digitalWrite(IN4, LOW);
+
+  ledcWrite(ENA, 0); //enable pines 1 y 9 se apagan todos 
+  ledcWrite(ENB, 0);
+}
+
+void aplicarVelocidad() {
+  ledcWrite(ENA, velocidad); //sirve cuando se ejecuta un boton de appinventor este no se ejecuta hasta q presione un comando para q avance 
+  ledcWrite(ENB, velocidad); //es decir presiono 50% no corre hasta q presione A B o C o D
+}
